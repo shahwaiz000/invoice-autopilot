@@ -124,7 +124,7 @@ I tested the system with demo invoices built to pass or fail specific controls:
 
 ## Author
 
-**Shahwaiz Sulehri**, Finance Executive in Riyadh, Saudi Arabia, building AI and business automation solutions.
+**Shahwaiz Bilal** · Riyadh, Saudi Arabia · Data analysis and AI business automation
 
-- LinkedIn: [linkedin.com/in/shahwaiz-sulehri-360baa302](https://www.linkedin.com/in/shahwaiz-sulehri-360baa302)
+- LinkedIn: [linkedin.com/in/shahwaiz-bilal](https://www.linkedin.com/in/shahwaiz-bilal)
 - GitHub: [@shahwaiz000](https://github.com/shahwaiz000)
