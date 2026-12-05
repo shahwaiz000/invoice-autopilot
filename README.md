@@ -8,6 +8,8 @@ A supplier emails a PDF invoice. The system reads it with Google Gemini, checks 
 
 > All suppliers, invoices and amounts in this project are fictional demo data.
 
+![Dashboard](images/dashboard.png)
+
 ---
 
 ## Why I built this
@@ -66,6 +68,8 @@ flowchart LR
     G --> K[Weekly payment plan<br/>supplier + finance emails]
     G --> L[Live dashboard]
 ```
+
+![Invoice Email Reader workflow in n8n](images/n8n-invoice-email-reader.png)
 
 The system is 4 connected n8n workflows. The workflow files are in the [`n8n`](n8n/) folder, ready to import:
 
