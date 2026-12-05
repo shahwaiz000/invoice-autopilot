@@ -1,0 +1,429 @@
+{
+  "name": "Weekly Payment Plan",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                3,
+                0
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "166072f3-641b-4a94-88fc-2236b0cf4846",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Invoice Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "Approved"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "f39e2a6d-3161-4c1e-b333-f3c2d28a7672",
+      "name": "Get row(s) in sheet"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Riyadh \"today\" (UTC+3)\nconst now = new Date(Date.now() + 3 * 3600 * 1000);\n\n// Next Thursday = payment day\nconst daysToThu = ((4 - now.getUTCDay() + 7) % 7) || 7;\nconst payDate = new Date(now.getTime() + daysToThu * 86400000)\n  .toISOString().slice(0, 10);\n\nconst out = [];\nfor (const item of $input.all()) {\n  const inv = item.json;\n  if (inv.status !== 'Approved') continue;               // only approved\n  if (String(inv.payment_status || '').trim()) continue; // skip already scheduled/paid\n\n  out.push({ json: {\n    invoice_no: inv.invoice_no,\n    supplier: inv.supplier,\n    po_number: inv.po_number,\n    net_amount: Number(inv.net_amount),\n    vat: Number(inv.vat),\n    amount: Number(inv.amount),\n    payment_status: 'Scheduled',\n    scheduled_pay_date: payDate\n  }});\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "2ed42b8e-ecc8-4cdd-92b1-83e26251cc9a",
+      "name": "Plan payments"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Invoice Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_no": "={{ $json.invoice_no }}",
+            "payment_status": "={{ $json.payment_status }}",
+            "scheduled_pay_date": "={{ $json.scheduled_pay_date }}"
+          },
+          "matchingColumns": [
+            "invoice_no"
+          ],
+          "schema": [
+            {
+              "id": "invoice_no",
+              "displayName": "invoice_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "supplier",
+              "displayName": "supplier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "net_amount",
+              "displayName": "net_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "vat",
+              "displayName": "vat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "po_number",
+              "displayName": "po_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "vat_check",
+              "displayName": "vat_check",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "duplicate_check",
+              "displayName": "duplicate_check",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "qr_check",
+              "displayName": "qr_check",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "po_check",
+              "displayName": "po_check",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "check_result",
+              "displayName": "check_result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "approver",
+              "displayName": "approver",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "decision_date",
+              "displayName": "decision_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "received_date",
+              "displayName": "received_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payment_status",
+              "displayName": "payment_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "scheduled_pay_date",
+              "displayName": "scheduled_pay_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        0
+      ],
+      "id": "c78350db-ecc3-452a-b3fb-e07e7ac8ed91",
+      "name": "Update row in sheet"
+    },
+    {
+      "parameters": {
+        "sendTo": "your-ap-inbox@example.com",
+        "subject": "=Payment scheduled: {{ $('Plan payments').item.json.invoice_no }} - {{ $('Plan payments').item.json.supplier }}",
+        "message": "=<div style=\"font-family:Arial\"><p>Dear {{ $('Plan payments').item.json.supplier }},</p><p>Your invoice <b>{{ $('Plan payments').item.json.invoice_no }}</b> (PO {{ $('Plan payments').item.json.po_number }}) for <b>{{ $('Plan payments').item.json.amount }} SAR</b> has been approved and is scheduled for payment on <b>{{ $('Plan payments').item.json.scheduled_pay_date }}</b>.</p><p>Regards,<br>Accounts Payable - Invoice Autopilot Demo Co.</p></div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "b9ea264f-154c-419f-bfae-8cb9d209faeb",
+      "name": "Email supplier",
+      "webhookId": "a58025cb-fd6e-4b25-ac4c-6b3420d6094a"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inv = $('Plan payments').all().map(i => i.json);\nconst total = inv.reduce((s, x) => s + x.amount, 0);\nconst payDate = inv.length ? inv[0].scheduled_pay_date : '';\n\nconst rows = inv.map(x =>\n  `<tr><td>${x.invoice_no}</td><td>${x.supplier}</td><td>${x.po_number}</td><td style=\"text-align:right\">${x.amount.toLocaleString()}</td></tr>`\n).join('');\n\nconst html = `<div style=\"font-family:Arial\">\n<h3>Weekly payment plan - pay on ${payDate}</h3>\n<table border=\"1\" cellpadding=\"6\" style=\"border-collapse:collapse\">\n<tr style=\"background:#1F3A5F;color:#fff\"><th>Invoice</th><th>Supplier</th><th>PO</th><th>Amount (SAR)</th></tr>\n${rows}\n<tr><td colspan=\"3\"><b>Total (${inv.length} invoices)</b></td><td style=\"text-align:right\"><b>${total.toLocaleString()}</b></td></tr>\n</table></div>`;\n\nreturn [{ json: { count: inv.length, total, payDate, html } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "57c8b75b-833f-4105-bec0-ae6e54f8a574",
+      "name": "Build summary"
+    },
+    {
+      "parameters": {
+        "sendTo": "your-ap-inbox@example.com",
+        "subject": "=Weekly payment plan: {{ $json.count }} invoices - {{ $json.total }} SAR - pay on {{ $json.payDate }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "915a48c5-3ebc-40fe-8457-c7c95223278b",
+      "name": "Email finance",
+      "webhookId": "83783f73-9337-4786-bf33-476e5feefcae"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Plan payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan payments": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Email supplier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email supplier": {
+      "main": [
+        [
+          {
+            "node": "Build summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build summary": {
+      "main": [
+        [
+          {
+            "node": "Email finance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Riyadh",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "pinData": {}
+}

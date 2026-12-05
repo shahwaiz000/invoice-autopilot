@@ -1,0 +1,428 @@
+{
+  "name": "Invoice Email Reader",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "has:attachment filename:pdf"
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -48,
+        -128
+      ],
+      "id": "31f5666e-64fb-439c-9e31-7290f2bf7248",
+      "name": "Gmail Trigger"
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-flash-lite-latest",
+          "mode": "list",
+          "cachedResultName": "Gemini Flash-Lite Latest"
+        },
+        "text": "You are an accounts payable assistant. Read this supplier invoice and return ONLY valid JSON, no extra text, no markdown. Use these keys: invoice_no, supplier, supplier_vat_no, invoice_date (YYYY-MM-DD), po_number (null if missing), net_amount (number), vat (number), total (number), currency, has_qr_code (true or false). Numbers must have no commas.",
+        "inputType": "binary",
+        "binaryPropertyName": "attachment_0",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        -128
+      ],
+      "id": "654addfb-5588-4bed-a027-449b9a5b68cd",
+      "name": "Analyze document",
+      "retryOnFail": false,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  let text = item.json.content.parts[0].text;\n  text = text.replace(/```json|```/g, '').trim();\n  const data = JSON.parse(text);\n  out.push({ json: data });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        -128
+      ],
+      "id": "f5c90b6b-e4b6-4be8-837e-d62468d876ea",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Invoice Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_no": "={{ $json.invoice_no }}",
+            "supplier": "={{ $json.supplier }}",
+            "amount": "={{ $json.total }}",
+            "net_amount": "={{ $json.net_amount }}",
+            "vat": "={{ $json.vat }}",
+            "status": "={{ $json.status }}",
+            "po_number": "={{ $json.po_number }}",
+            "vat_check": "={{ $json.vat_check }}",
+            "duplicate_check": "={{ $json.duplicate_check }}",
+            "qr_check": "={{ $json.qr_check }}",
+            "po_check": "={{ $json.po_check }}",
+            "check_result": "={{ $json.check_result }}",
+            "received_date": "={{ $now.setZone('Asia/Riyadh').toFormat('yyyy-MM-dd HH:mm') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "invoice_no",
+              "displayName": "invoice_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "supplier",
+              "displayName": "supplier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "net_amount",
+              "displayName": "net_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "vat",
+              "displayName": "vat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "po_number",
+              "displayName": "po_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "vat_check",
+              "displayName": "vat_check",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "duplicate_check",
+              "displayName": "duplicate_check",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "qr_check",
+              "displayName": "qr_check",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "po_check",
+              "displayName": "po_check",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "check_result",
+              "displayName": "check_result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "approver",
+              "displayName": "approver",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "decision_date",
+              "displayName": "decision_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "received_date",
+              "displayName": "received_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1072,
+        -128
+      ],
+      "id": "e415c737-e8e8-44c6-8429-408ceb7d6c01",
+      "name": "Append row in sheet"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Invoice Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        624,
+        -128
+      ],
+      "id": "89dad232-8ba2-40dd-a5a7-492d1bbeebaf",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const inv = item.json;\n  // Only invoices that passed all checks go to a manager\n  if (inv.status !== 'Pending Approval') continue;\n\n  // Approval level by amount (SAR, incl. VAT)\n  const amount = Number(inv.amount);\n  const approver = amount <= 5000 ? 'Supervisor'\n                 : amount <= 20000 ? 'Finance Manager'\n                 : 'CFO';\n\n  const base = 'http://localhost:5678/webhook/invoice-decision';\n  const link = a => base + '?invoice=' + encodeURIComponent(inv.invoice_no)\n    + '&action=' + a + '&approver=' + encodeURIComponent(approver);\n\n  out.push({ json: { ...inv, approver, approve_link: link('approve'), reject_link: link('reject') } });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        -128
+      ],
+      "id": "3383ec14-de12-440d-a6a9-ee079652384b",
+      "name": "Prepare approval"
+    },
+    {
+      "parameters": {
+        "sendTo": "=your-ap-inbox@example.com",
+        "subject": "=[{{ $json.approver }}] Approve invoice {{ $json.invoice_no }} - {{ $json.amount }} SAR",
+        "message": "=<div style=\"font-family:Arial\"><h3>Invoice waiting for your approval</h3><p><b>Supplier:</b> {{ $json.supplier }}<br><b>Invoice:</b> {{ $json.invoice_no }}<br><b>PO:</b> {{ $json.po_number }}<br><b>Net:</b> {{ $json.net_amount }} SAR<br><b>VAT:</b> {{ $json.vat }} SAR<br><b>Total:</b> {{ $json.amount }} SAR</p><p><a href=\"{{ $json.approve_link }}\" style=\"background:#1e8e3e;color:#fff;padding:10px 20px;text-decoration:none;border-radius:4px\">Approve</a> &nbsp; <a href=\"{{ $json.reject_link }}\" style=\"background:#d93025;color:#fff;padding:10px 20px;text-decoration:none;border-radius:4px\">Reject</a></p><p style=\"color:#888\">Approval level: {{ $json.approver }}</p></div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        -128
+      ],
+      "id": "f03d1e2f-812e-4889-af3b-2f20659b6d41",
+      "name": "Send a message",
+      "webhookId": "43069153-42c0-4bfb-8620-cf578c7de650"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The invoice Gemini just read\nconst inv = $('Code in JavaScript').first().json;\n\n// All rows already in the Invoice Register\nconst rows = $input.all().map(r => r.json);\n\n// 1. VAT check: VAT must be 15% of net amount (1 SAR tolerance)\nconst expectedVat = Math.round(Number(inv.net_amount) * 0.15 * 100) / 100;\nconst vatOk = Math.abs(Number(inv.vat) - expectedVat) <= 1;\n\n// 2. Duplicate check: same invoice number from same supplier\nconst clean = v => String(v || '').trim().toLowerCase();\nconst isDuplicate = rows.some(r =>\n  clean(r.invoice_no) === clean(inv.invoice_no) &&\n  clean(r.supplier) === clean(inv.supplier)\n);\n\n// 3. ZATCA QR code check\nconst qrOk = String(inv.has_qr_code).toLowerCase() === 'true';\n\n// 4. PO number check\nconst poOk = inv.po_number && clean(inv.po_number) !== 'null';\n\n// Collect problems\nconst problems = [];\nif (!vatOk) problems.push('VAT should be ' + expectedVat);\nif (isDuplicate) problems.push('Duplicate invoice');\nif (!qrOk) problems.push('No ZATCA QR code');\nif (!poOk) problems.push('No PO number');\n\nreturn [{\n  json: {\n    ...inv,\n    po_number: poOk ? inv.po_number : '',\n    vat_check: vatOk ? 'OK' : 'FAIL',\n    duplicate_check: isDuplicate ? 'DUPLICATE' : 'OK',\n    qr_check: qrOk ? 'OK' : 'MISSING',\n    po_check: poOk ? 'OK' : 'MISSING',\n    check_result: problems.length ? problems.join('; ') : 'All checks passed',\n    status: problems.length ? 'On Hold' : 'Pending Approval'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        -128
+      ],
+      "id": "bc6ea2c2-2dfe-4bbb-82b9-89d56a400ca2",
+      "name": "Run checks"
+    }
+  ],
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Analyze document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze document": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Run checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Prepare approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare approval": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run checks": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "pinData": {}
+}

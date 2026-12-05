@@ -67,7 +67,7 @@ flowchart LR
     G --> L[Live dashboard]
 ```
 
-The system is 4 connected n8n workflows:
+The system is 4 connected n8n workflows. The workflow files are in the [`n8n`](n8n/) folder, ready to import:
 
 | Workflow | Trigger | Nodes |
 |---|---|---|

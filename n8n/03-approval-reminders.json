@@ -1,0 +1,135 @@
+{
+  "name": "Approval Reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Invoice Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "Pending Approval"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "7fb75e2b-a747-4596-9639-2a7732dd4093",
+      "name": "Get row(s) in sheet"
+    },
+    {
+      "parameters": {
+        "jsCode": "const DAYS = 2; // remind if waiting this many days or more\nconst now = Date.now();\nconst out = [];\n\nfor (const item of $input.all()) {\n  const inv = item.json;\n  if (inv.status !== 'Pending Approval' || !inv.received_date) continue;\n\n  // Read \"2026-11-01 9:00\" (Riyadh time = UTC+3)\n  const m = String(inv.received_date).match(/(\\d{4})-(\\d{1,2})-(\\d{1,2})\\s+(\\d{1,2}):(\\d{2})/);\n  if (!m) continue;\n  const received = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 3, +m[5]);\n  const daysWaiting = Math.floor((now - received) / 86400000);\n  if (daysWaiting < DAYS) continue;\n\n  // Same approval levels as the main workflow\n  const amount = Number(inv.amount);\n  const approver = amount <= 5000 ? 'Supervisor'\n                 : amount <= 20000 ? 'Finance Manager'\n                 : 'CFO';\n  const base = 'http://localhost:5678/webhook/invoice-decision';\n  const link = a => base + '?invoice=' + encodeURIComponent(inv.invoice_no)\n    + '&action=' + a + '&approver=' + encodeURIComponent(approver);\n\n  out.push({ json: { ...inv, days_waiting: daysWaiting, approver,\n    approve_link: link('approve'), reject_link: link('reject') } });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "3f41f91c-276a-4e91-b0d7-1a25fd6bb572",
+      "name": "Find overdue"
+    },
+    {
+      "parameters": {
+        "sendTo": "your-ap-inbox@example.com",
+        "subject": "=REMINDER [{{ $json.approver }}] Invoice {{ $json.invoice_no }} waiting {{ $json.days_waiting }} days",
+        "message": "=<div style=\"font-family:Arial\"><h3 style=\"color:#d93025\">Reminder: invoice waiting {{ $json.days_waiting }} days</h3><p><b>Supplier:</b> {{ $json.supplier }}<br><b>Invoice:</b> {{ $json.invoice_no }}<br><b>PO:</b> {{ $json.po_number }}<br><b>Total:</b> {{ $json.amount }} SAR<br><b>Received:</b> {{ $json.received_date }}</p><p><a href=\"{{ $json.approve_link }}\" style=\"background:#1e8e3e;color:#fff;padding:10px 20px;text-decoration:none;border-radius:4px\">Approve</a> &nbsp; <a href=\"{{ $json.reject_link }}\" style=\"background:#d93025;color:#fff;padding:10px 20px;text-decoration:none;border-radius:4px\">Reject</a></p></div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "e0c52a80-d217-4a23-9074-1b1d1b10d909",
+      "name": "Send a message",
+      "webhookId": "4527e7ad-f1c5-494d-9fe6-062439f6c5e7"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "71438ce5-76d0-4439-aa69-f78946550e8e",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "connections": {
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Find overdue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find overdue": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Riyadh",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "pinData": {}
+}
